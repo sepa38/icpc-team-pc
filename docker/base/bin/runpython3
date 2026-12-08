@@ -1,0 +1,10 @@
+#!/bin/sh
+# runpython3 -- run a Python 3 program with PyPy, exactly as the judge does.
+#   usage: runpython3 A.py < sample-A.1.in
+# Judge: /usr/local/bin/pypy3 "$@" < infile > outfile
+if [ "$#" -eq 0 ]; then
+    echo "usage: runpython3 SOURCE [args...]" >&2
+    exit 2
+fi
+ulimit -s unlimited 2>/dev/null
+exec /usr/local/bin/pypy3 "$@"

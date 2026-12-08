@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block title %}Problemset - {{ contest.name }}{% endblock %}
+{% block content %}
+{% if not probs %}
+<div class="notice">問題はコンテスト開始後に公開されます。</div>
+{% else %}
+<h1 class="page-title">{{ contest.name }} problems
+  <a class="btn btn-small" href="{{ url_for('team_problemset_pdf') }}" target="_blank">problemset (PDF)</a></h1>
+<div class="cards">
+  {% for it in probs %}
+  <div class="card">
+    <div class="card-head"><span class="pbadge big" style="--pc: {{ it.p.color }}">{{ it.p.label }}</span></div>
+    <div class="card-title">{{ it.p.name }}</div>
+    <div class="card-meta">Limits: {{ '%g'|format(it.p.time_limit) }} seconds / {{ memory_gb }} GB</div>
+    <div class="card-meta">Type: {{ it.type }}</div>
+    <div class="card-actions">
+      <a class="btn btn-small" href="{{ url_for('team_problem_statement', label=it.p.label) }}" target="_blank">statement</a>
+      {% if it.has_samples %}<a class="btn btn-small" href="{{ url_for('team_problem_samples', label=it.p.label) }}">samples</a>{% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+<p class="muted">サンプルはチームの PC の <code>~/samples/&lt;問題&gt;/1.in</code>, <code>1.ans</code>, … にも置いてあります。</p>
+{% endif %}
+{% endblock %}

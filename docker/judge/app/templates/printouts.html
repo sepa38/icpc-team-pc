@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}Printouts - {{ contest.name }}{% endblock %}
+{% block content %}
+<h1 class="page-title">Printouts</h1>
+<p class="muted">チームの PC で <code>printfile ファイル名</code> を実行すると、ここに「印刷物」が届きます。キーボードを持っていない人はここでコードを読めます。</p>
+{% if printouts %}
+<table class="list">
+  <thead><tr><th>#</th><th>time</th><th>file</th><th class="num">size</th></tr></thead>
+  <tbody>
+  {% for p in printouts %}
+    <tr data-href="{{ url_for('team_printout', pid=p.id) }}">
+      <td><a href="{{ url_for('team_printout', pid=p.id) }}">p{{ p.id }}</a></td>
+      <td>{{ p.print_time|hms }}</td>
+      <td>{{ p.filename }}</td>
+      <td class="num">{{ p.size }} B</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="empty">No printouts</div>
+{% endif %}
+{% endblock %}

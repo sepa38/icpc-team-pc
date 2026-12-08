@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+{% block title %}Keyboard - {{ contest.name }}{% endblock %}
+{% block fixed %}
+<div class="container">
+  <h1 class="page-title">Keyboard</h1>
+  <p class="muted">チームの PC のキーボードは 1 つだけです。キーボードを持っている人だけがコードを編集できます
+    （VSCode 拡張 <a href="{{ url_for('download_vsix') }}">icpc-keyboard.vsix</a> を入れている場合）。
+    普段は VSCode のステータスバーから操作し、ここは確認用・拡張を使えない人向けです。</p>
+  <div class="kb-controls">
+    <label>あなたの名前 <input id="kb-name" type="text" maxlength="32" placeholder="名前" autocomplete="off"></label>
+    <button class="btn" type="button" data-kb="take">取る</button>
+    <button class="btn" type="button" data-kb="release">離す</button>
+    <button class="btn" type="button" data-kb="request">要求する</button>
+    <button class="btn btn-warn" type="button" data-kb="force">強制的に取る</button>
+    <span id="kb-msg" class="muted"></span>
+  </div>
+</div>
+{% endblock %}
+{% block content %}
+<div class="columns">
+  <section class="col-main">
+    <div class="kb-big{% if kb.holder %} held{% endif %}">
+      {% if kb.holder %}
+        <div class="kb-big-name">⌨ {{ kb.holder }}</div>
+        <div class="muted">{{ kb.since|hms }} から使用中</div>
+      {% else %}
+        <div class="kb-big-name">⌨ 空き</div>
+        <div class="muted">誰もキーボードを持っていません</div>
+      {% endif %}
+      {% if kb.requests %}
+        <div class="kb-req">待っている人: {% for r in kb.requests %}<b>{{ r.name }}</b>{% if not loop.last %}, {% endif %}{% endfor %}</div>
+      {% endif %}
+    </div>
+
+    <h2 class="section-title">History</h2>
+    {% if log %}
+    <table class="list">
+      <thead><tr><th>time</th><th>event</th><th>holder</th></tr></thead>
+      <tbody>
+      {% for e in log %}
+        <tr>
+          <td>{{ e.event_time|hms }}</td>
+          <td>
+            {% if e.event == 'take' %}{{ e.actor }} が取った
+            {% elif e.event == 'release' %}{{ e.actor }} が離した
+            {% elif e.event == 'give' %}{{ e.actor }} → {{ e.target }} に渡した
+            {% elif e.event == 'force-take' %}{{ e.actor }} が {{ e.target }} から強制的に取った
+            {% elif e.event == 'request' %}{{ e.actor }} が要求した
+            {% elif e.event == 'cancel' %}{{ e.actor }} が要求を取り消した
+            {% else %}{{ e.event }} {{ e.actor or '' }}{% endif %}
+          </td>
+          <td>{{ e.holder or '—' }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty">まだ履歴はありません</div>
+    {% endif %}
+  </section>
+  <aside class="col-side">
+    <h2 class="section-title">コンテスト中の使用時間</h2>
+    <div class="side-box">
+      {% if usage %}
+      <table class="mini">
+        {% for name, sec in usage|dictsort(by='value', reverse=true) %}
+        <tr><td>{{ name }}</td><td class="num">{{ sec|duration }}</td></tr>
+        {% endfor %}
+      </table>
+      {% else %}
+      <span class="muted">コンテスト開始後に集計されます</span>
+      {% endif %}
+    </div>
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='keyboard.js') }}"></script>
+{% endblock %}

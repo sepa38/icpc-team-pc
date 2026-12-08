@@ -1,0 +1,16 @@
+{
+  // ---- コンテスト環境用のワークスペース設定 ----
+  // AI による補完・チャットは本番では使えないので切っておく
+  "github.copilot.enable": { "*": false },
+  "github.copilot.editor.enableAutoCompletions": false,
+  "chat.disableAIFeatures": true,
+  // ドットファイルや VSCode のサーバ本体をエクスプローラ・検索・監視から外す
+  "files.exclude": { "**/.*": true, "**/__pycache__": true },
+  "files.watcherExclude": { "**/.*/**": true },
+  "search.exclude": { "**/.*": true },
+  // 拡張機能を入れた場合のデフォルト（本番のコンパイルオプションに合わせる）
+  "C_Cpp.default.compilerPath": "/usr/bin/g++",
+  "C_Cpp.default.cppStandard": "gnu++20",
+  "python.defaultInterpreterPath": "/usr/local/bin/pypy3",
+  "terminal.integrated.defaultProfile.linux": "bash"
+}

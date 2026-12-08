@@ -1,0 +1,77 @@
+{
+  "id": "yokohama2023",
+  "shortname": "yokohama2023",
+  "name": "ICPC 2023 Asia Yokohama Regional (virtual)",
+  "brand": "ICPC 2023 Yokohama",
+  "brand_sub": "virtual",
+  "duration_minutes": 300,
+  "penalty_minutes": 20,
+  "judge_after_end": true,
+  "sample_zips_in_home": true,
+  "credits": "Problems and judge data: ICPC 2023 Asia Yokohama Regional (https://icpc.jp/).",
+  "download": {
+    "problems.pdf": {"url": "https://storage.googleapis.com/wp-content.icpc.jp/sites/11/2023/11/all_with_cover_web.pdf",
+                     "sha256": "8d117ccc4285199d2a8f2c069ca4c7db7e391478336d65791f144504c1c0ee54", "size": 972195},
+    "data":         {"url": "https://fileserv.icpc.jp/regional2023/judgedata2023.zip",
+                     "sha256": "9225d0d33d9d453e99b4707d51fe89895f4216a7fbbe9c45a4df44f9e72e40be", "size": 329587053, "strip_components": 1}
+  },
+  "team": {
+    "id": "team",
+    "name": "team",
+    "login": "team",
+    "password": "team"
+  },
+  "limits": {
+    "memory_mb": 2048,
+    "output_mb": 8,
+    "compile_seconds": 30,
+    "source_kb": 256,
+    "processes": 64
+  },
+  "languages": [
+    {
+      "id": "cpp",
+      "name": "C++",
+      "extensions": [
+        "cpp",
+        "cc",
+        "cxx",
+        "c++"
+      ],
+      "entry_point_required": false
+    },
+    {
+      "id": "py3",
+      "name": "Python 3",
+      "extensions": [
+        "py3",
+        "py"
+      ],
+      "entry_point_required": true
+    }
+  ],
+  "problems": [
+    {"label": "A", "name": "Yokohama Phenomena", "time_limit": 2, "samples": 3, "page": 2, "color": "#e53935",
+     "validator": {"type": "default"}},
+    {"label": "B", "name": "Rank Promotion", "time_limit": 3, "samples": 4, "page": 4, "color": "#1e88e5",
+     "validator": {"type": "default"}},
+    {"label": "C", "name": "Ferris Wheel", "time_limit": 6, "samples": 3, "page": 6, "color": "#43a047",
+     "validator": {"type": "default"}},
+    {"label": "D", "name": "Nested Repetition Compression", "time_limit": 2, "samples": 3, "page": 8, "color": "#f9a825",
+     "validator": {"type": "domjudge", "source": "D/judge.cc"}},
+    {"label": "E", "name": "Chayas", "time_limit": 8, "samples": 2, "page": 9, "color": "#8e24aa",
+     "validator": {"type": "default"}},
+    {"label": "F", "name": "Color Inversion on a Huge Chessboard", "time_limit": 4, "samples": 2, "page": 11, "color": "#fb8c00",
+     "validator": {"type": "default"}},
+    {"label": "G", "name": "Fortune Telling", "time_limit": 5, "samples": 3, "page": 13, "color": "#00acc1",
+     "validator": {"type": "default"}},
+    {"label": "H", "name": "Task Assignment to Two Employees", "time_limit": 2, "samples": 2, "page": 15, "color": "#d81b60",
+     "validator": {"type": "default"}},
+    {"label": "I", "name": "Liquid Distribution", "time_limit": 2, "samples": 4, "page": 17, "color": "#6d4c41",
+     "validator": {"type": "default"}},
+    {"label": "J", "name": "Do It Yourself ?", "time_limit": 10, "samples": 3, "page": 19, "color": "#3949ab",
+     "validator": {"type": "default"}},
+    {"label": "K", "name": "Probing the Disk", "time_limit": 2, "samples": 0, "page": 21, "color": "#7cb342",
+     "validator": {"type": "interactive", "source": "K/interactor.cc"}}
+  ]
+}

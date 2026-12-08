@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+{% block content %}
+{% if contest.notice %}<div class="notice notice-info">{{ contest.notice }}</div>{% endif %}
+{% if contest.state == 'not_scheduled' %}
+<div class="notice">
+  コンテストはまだ始まっていません。ホスト役の PC で <code>./icpc start</code> を実行すると開始します
+  （<code>./icpc start 13:00</code> のように開始時刻も指定できます）。
+</div>
+{% elif contest.state == 'scheduled' %}
+<div class="notice">コンテストは <b>{{ contest.start|hms }}</b> に開始します。開始と同時に問題文とサンプルが公開されます。</div>
+{% elif contest.state == 'ended' %}
+<div class="notice notice-muted">コンテストは終了しました（{{ contest.end|hms }}）。この後の提出も採点されますが、「時間外」としてスコアには含まれません。</div>
+{% endif %}
+
+<div class="scorewrap">
+<table class="scorerow">
+  <thead>
+    <tr>
+      <th>RANK</th><th class="team">TEAM</th><th colspan="2">SCORE</th>
+      {% for c in score.cells %}<th><a class="pbadge" style="--pc: {{ c.color }}"
+        {% if contest.state in ['running', 'ended'] %}href="{{ url_for('team_problem_statement', label=c.label) }}" target="_blank"{% endif %}>{{ c.label }}</a></th>{% endfor %}
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="rank">?</td>
+      <td class="team">{{ team.name }}</td>
+      <td class="solved">{{ score.solved }}</td>
+      <td class="penalty">{{ score.time }}</td>
+      {% for c in score.cells %}
+      <td class="cell {{ c.state }}">{% if c.state != 'untried' %}<span class="ctime">{% if c.minute is not none %}{{ c.minute }}{% else %}&nbsp;{% endif %}</span><span class="ctries">{{ c.tries }} {{ 'try' if c.tries == 1 else 'tries' }}</span>{% endif %}</td>
+      {% endfor %}
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<div class="columns">
+  <section class="col-main">
+    <h2 class="section-title">Submissions</h2>
+    {% if submissions %}
+    <table class="list submissions">
+      <thead><tr><th>time</th><th>problem</th><th>lang</th><th>result</th></tr></thead>
+      <tbody>
+      {% for s in submissions %}
+        <tr data-href="{{ url_for('team_submission', sid=s.id) }}">
+          <td><a href="{{ url_for('team_submission', sid=s.id) }}">{{ s.time|hm }}</a>{% if s.late %} <span class="tag late">時間外</span>{% endif %}</td>
+          <td><span class="pbadge" style="--pc: {{ s.color }}" title="{{ s.problem_name }}">{{ s.problem }}</span></td>
+          <td class="lang">{{ s.language }}</td>
+          <td class="result {{ s.result_class }}">{{ s.result }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty">No submissions</div>
+    {% endif %}
+  </section>
+
+  <aside class="col-side">
+    <h2 class="section-title">Keyboard</h2>
+    <div class="side-box">
+      {% if kb.holder %}
+        <div class="kb-now"><span class="kb-icon">⌨</span> <b>{{ kb.holder }}</b> が使用中</div>
+        <div class="muted">{{ kb.since|hm }} から</div>
+      {% else %}
+        <div class="kb-now"><span class="kb-icon">⌨</span> 空き</div>
+      {% endif %}
+      {% if kb.requests %}
+        <div class="muted">待っている人: {% for r in kb.requests %}{{ r.name }}{% if not loop.last %}, {% endif %}{% endfor %}</div>
+      {% endif %}
+      {% if usage %}
+      <table class="mini">
+        {% for name, sec in usage|dictsort(by='value', reverse=true) %}
+        <tr><td>{{ name }}</td><td class="num">{{ sec|duration }}</td></tr>
+        {% endfor %}
+      </table>
+      {% endif %}
+      <a class="more" href="{{ url_for('keyboard_page') }}">詳細 →</a>
+    </div>
+
+    <h2 class="section-title">Commands</h2>
+    <pre class="side-box help">compileg++ A.cpp
+runcpp &lt; ~/samples/A/1.in
+compilepython3 A.py
+runpython3 A.py &lt; ~/samples/A/1.in
+submit A.cpp
+printfile A.cpp</pre>
+  </aside>
+</div>
+{% endblock %}

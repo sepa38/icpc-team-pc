@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}{{ pr.filename }} (p{{ pr.id }}) - {{ contest.name }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('team_printouts') }}">← Printouts</a></p>
+<div class="paper">
+  <div class="paper-head">
+    <span><b>{{ pr.filename }}</b></span>
+    <span>team: {{ team.name }}</span>
+    <span>{{ pr.print_time|datetime }}</span>
+    <a href="{{ url_for('team_printout_raw', pid=pr.id) }}" target="_blank">raw</a>
+  </div>
+  <table class="paper-body">
+    {% for line in lines %}<tr><td class="ln">{{ loop.index }}</td><td class="tx">{{ line }}</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

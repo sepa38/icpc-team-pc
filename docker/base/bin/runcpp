@@ -1,0 +1,12 @@
+#!/bin/sh
+# runcpp -- run the program built by compileg++ (./a.out).
+#   usage: runcpp < sample-A.1.in
+# The judge does not limit the stack size separately (only the 2 GB total
+# memory limit applies), so the stack limit is lifted here as well.
+ulimit -s unlimited 2>/dev/null
+DEST="${DEST:-./a.out}"
+if [ ! -x "$DEST" ]; then
+    echo "runcpp: $DEST not found. Run compileg++ first." >&2
+    exit 2
+fi
+exec "$DEST" "$@"

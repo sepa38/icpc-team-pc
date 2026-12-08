@@ -1,0 +1,149 @@
+#!/usr/bin/env bash
+# icpc -- manage the icpc-team-pc virtual contest environment (run on the host)
+set -euo pipefail
+cd "$(dirname "$0")"
+
+JUDGE_IMAGE=icpc-team-pc/judge
+TEAM_HOME_VOLUME=icpc-team-pc_team-home
+
+usage() {
+    cat <<'EOF'
+usage: ./icpc <command> [args]
+
+  up                     build and start the environment (judge + team PC)
+  down                   stop the environment (files and submissions are kept)
+  fetch CONTEST [--force]
+                         get CONTEST's problem set: download the statement PDF and
+                         the judge data from the official site (yokohama2022,
+                         yokohama2023), or generate them (rehearsal)
+  contests               list the contests (* = the one being served)
+  use CONTEST [--force]  switch the judge to CONTEST (fetches it first if needed);
+                         each contest keeps its own submissions and clock
+  start [now|HH:MM|+MIN] [--duration MIN]
+                         start the contest (default: now, for the length set in
+                         its contest.json: 300 min, rehearsal 60 min)
+  end                    end the contest now
+  status                 contest clock, score, submissions, keyboard
+  show ID                per-testcase results of submission ID (spoiler!)
+  rejudge ID...          rejudge submissions
+  shell                  open a shell on the team PC (as user team)
+  web                    print the URL of the team web interface
+  export [DIR]           copy the team PC's home directory to DIR
+  reset                  delete submissions/printouts/keyboard log of the current
+                         contest and reset its clock
+  wipe-home              delete all files on the team PC (home directory)
+  logs                   follow the judge server log
+EOF
+}
+
+judgectl() { docker compose exec -T domjudge judgectl "$@"; }
+
+wait_judge() {
+    # The first start after a fetch compiles the special judges (up to a minute or two).
+    for _ in $(seq 360); do
+        judgectl status >/dev/null 2>&1 && return 0
+        sleep 0.5
+    done
+    echo "error: the judge did not come back (see ./icpc logs)" >&2
+    return 1
+}
+
+contest_dir() {
+    [ -f "contests/$1/contest.json" ] || {
+        echo "error: unknown contest '$1' (available: $(cd contests && ls -d */ | tr -d / | paste -sd ' ' -))" >&2
+        exit 1
+    }
+    echo "contests/$1"
+}
+
+# Are the statement and the judge data of contest $1 in place?
+ready() {
+    local d="contests/$1"
+    [ -f "$d/problems.pdf" ] && [ -n "$(find "$d/data" -name '*.in' -print -quit 2>/dev/null)" ]
+}
+
+fetch() {
+    local cid="$1"
+    shift
+    contest_dir "$cid" >/dev/null
+    docker image inspect "$JUDGE_IMAGE" >/dev/null 2>&1 || docker compose build domjudge
+    # As the host user, so that the files in contests/ belong to you.
+    docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD/contests:/contests" \
+        "$JUDGE_IMAGE" python3 /opt/judge/fetch.py "/contests/$cid" "$@"
+}
+
+judge_running() { [ -n "$(docker compose ps -q --status running domjudge 2>/dev/null)" ]; }
+
+active_contest() { judgectl contests 2>/dev/null | awk '$1 == "*" { print $2 }'; }
+
+restart_judge() {
+    echo "restarting the judge..."
+    docker compose restart domjudge >/dev/null
+    wait_judge
+    judgectl status | head -n 2
+}
+
+cmd="${1:-help}"
+[ "$#" -gt 0 ] && shift
+case "$cmd" in
+    up)
+        docker compose build "$@"
+        ready rehearsal || fetch rehearsal          # offline: generates the practice data
+        docker compose up -d "$@"
+        echo
+        echo "team web interface: http://localhost:8022/team"
+        echo "team PC shell:      ./icpc shell   (or open the folder in VSCode: Dev Containers: Reopen in Container)"
+        ;;
+    down)     docker compose down "$@" ;;
+    fetch)
+        [ "$#" -ge 1 ] || { usage; exit 1; }
+        stamp=$(mktemp)
+        trap 'rm -f "$stamp"' EXIT
+        fetch "$@"
+        if [ -n "$(find "contests/$1" -newer "$stamp" -print -quit)" ] \
+                && judge_running && [ "$(active_contest)" = "$1" ]; then
+            restart_judge                           # serves the new files, compiles new special judges
+        fi
+        ;;
+    contests) judgectl contests ;;
+    use)
+        [ "$#" -ge 1 ] || { usage; exit 1; }
+        contest_dir "$1" >/dev/null
+        if ! ready "$1"; then
+            echo "$1: the problem set has not been fetched yet."
+            read -r -p "Download it now from the official site? [Y/n] " ans
+            [ -z "$ans" ] || [ "${ans,,}" = "y" ] || { echo aborted; exit 1; }
+            fetch "$1"
+        fi
+        judgectl use "$@"
+        if judgectl restart-pending; then
+            restart_judge
+            if [ "$1" != rehearsal ]; then
+                echo "hint: ./icpc wipe-home clears the team PC's files (the PCs are reset before the real contest, too)"
+            fi
+        fi
+        ;;
+    start)    judgectl start "$@" ;;
+    end)      judgectl end ;;
+    status)   judgectl status ;;
+    show)     judgectl show "$@" ;;
+    rejudge)  judgectl rejudge "$@" ;;
+    reset)    docker compose exec domjudge judgectl reset "$@" ;;
+    shell)    docker compose exec -u team -w /home/team workstation bash -l ;;
+    web)      echo "http://localhost:8022/team" ;;
+    logs)     docker compose logs -f domjudge ;;
+    export)
+        dest="${1:-./export-$(date +%Y%m%d-%H%M%S)}"
+        docker compose cp workstation:/home/team "$dest"
+        echo "copied the team home directory to $dest"
+        ;;
+    wipe-home)
+        read -r -p "Delete ALL files in the team PC's home directory? [y/N] " ans
+        [ "${ans,,}" = "y" ] || { echo aborted; exit 1; }
+        docker compose rm -sf workstation
+        docker volume rm "$TEAM_HOME_VOLUME"
+        docker compose up -d workstation
+        ;;
+    help|-h|--help) usage ;;
+    *) usage; exit 1 ;;
+esac

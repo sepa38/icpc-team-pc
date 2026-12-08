@@ -1,0 +1,13 @@
+#!/bin/sh
+# compilepython3 -- syntax check, exactly as the judge does.
+#   usage: compilepython3 A.py
+# Judge: /usr/local/bin/pypy3 -m py_compile "$@"
+# (only checks the syntax; *.pyc files are not used when running)
+if [ "$#" -eq 0 ]; then
+    echo "usage: compilepython3 SOURCE..." >&2
+    exit 2
+fi
+for f in "$@"; do
+    /usr/local/bin/pypy3 -m py_compile "$f" || exit $?
+done
+exit 0

@@ -1,0 +1,49 @@
+# icpc-team-pc -- virtual ICPC contests on one team PC shared by three people
+#
+#   ./icpc up                    build and start (the rehearsal contest is ready to use)
+#   ./icpc fetch yokohama2022    download a problem set from the official site
+#   ./icpc use yokohama2022      switch the judge to it
+#   ./icpc start                 start the contest
+#
+# Team web interface: http://localhost:8022/team
+name: icpc-team-pc
+
+services:
+  # Judge server (DOMjudge-compatible API + team web interface).
+  # Reachable as http://domjudge/ from the team PC, like in the real contest.
+  domjudge:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: judge
+    image: icpc-team-pc/judge
+    hostname: domjudge
+    init: true
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8022:80"
+    volumes:
+      - ./contests:/srv/judge/contests:ro   # problems and judge data (root-only in the container)
+      - judge-state:/var/lib/judge
+      - samples:/srv/samples
+
+  # The team PC. Open it with VSCode (Dev Containers) and share it with Live Share.
+  workstation:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: workstation
+    image: icpc-team-pc/workstation
+    hostname: icpc
+    init: true
+    restart: unless-stopped
+    depends_on:
+      - domjudge
+    volumes:
+      - team-home:/home/team
+      - samples:/home/team/samples:ro
+
+volumes:
+  judge-state:
+  team-home:
+  samples:

@@ -1,0 +1,18 @@
+// VSCode: "Dev Containers: Reopen in Container" でチームの PC (workstation コンテナ) を開く
+{
+  "name": "icpc-team-pc - team PC",
+  "dockerComposeFile": ["../compose.yaml"],
+  "service": "workstation",
+  "runServices": ["domjudge", "workstation"],
+  "workspaceFolder": "/home/team",
+  "remoteUser": "team",
+  "overrideCommand": false,
+  "shutdownAction": "none",
+  "forwardPorts": [],
+  "customizations": {
+    "vscode": {
+      // 必要なら C/C++ や Python の拡張機能をここに追加してください（本番の VSCodium と同じとは限りません）
+      "extensions": []
+    }
+  }
+}

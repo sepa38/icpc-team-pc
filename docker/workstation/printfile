@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""printfile -- send a plain-text file to the (simulated) printer.
+
+    usage: printfile FILENAME
+
+In the real contest a printout is delivered to your seat.  Here it is sent
+to the judge server and shows up on the "Printouts" page of the team web
+interface (http://localhost:8022/team/printouts), so team members who do
+not hold the keyboard can read it on their own screen.
+"""
+import base64
+import json
+import netrc
+import os
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+
+BASEURL = os.environ.get('PRINTBASEURL', 'http://domjudge/')
+MAX_BYTES = 256 * 1024
+
+
+def main() -> int:
+    if len(sys.argv) != 2 or sys.argv[1] in ('-h', '--help'):
+        print('usage: printfile FILENAME', file=sys.stderr)
+        return 2
+    path = sys.argv[1]
+    try:
+        with open(path, 'rb') as f:
+            data = f.read(MAX_BYTES + 1)
+    except OSError as e:
+        print(f'printfile: {path}: {e.strerror}', file=sys.stderr)
+        return 1
+    if len(data) > MAX_BYTES:
+        print(f'printfile: {path}: file too large (max {MAX_BYTES // 1024} KB)', file=sys.stderr)
+        return 1
+    if b'\0' in data:
+        print(f'printfile: {path}: only plain text files can be printed', file=sys.stderr)
+        return 1
+
+    body = urllib.parse.urlencode({
+        'original_name': os.path.basename(path),
+        'file_contents': base64.b64encode(data).decode(),
+    }).encode()
+    req = urllib.request.Request(BASEURL.rstrip('/') + '/api/printing/team', data=body, method='POST')
+    req.add_header('Content-Type', 'application/x-www-form-urlencoded')
+    try:
+        host = urllib.parse.urlparse(BASEURL).hostname
+        auth = netrc.netrc().authenticators(host)
+        if auth:
+            token = base64.b64encode(f'{auth[0]}:{auth[2]}'.encode()).decode()
+            req.add_header('Authorization', f'Basic {token}')
+    except (OSError, netrc.NetrcParseError):
+        pass
+
+    try:
+        with urllib.request.urlopen(req, timeout=15) as res:
+            result = json.load(res)
+    except urllib.error.HTTPError as e:
+        print(f'printfile: print request failed (HTTP {e.code}): {e.read().decode(errors="replace")}', file=sys.stderr)
+        return 1
+    except (urllib.error.URLError, OSError) as e:
+        print(f'printfile: cannot reach the print server: {e}', file=sys.stderr)
+        return 1
+    if not result.get('success'):
+        print(f'printfile: print request failed: {result.get("output")}', file=sys.stderr)
+        return 1
+    print('Print request was sent.')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

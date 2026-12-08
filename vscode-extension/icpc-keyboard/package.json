@@ -1,0 +1,113 @@
+{
+  "name": "icpc-keyboard",
+  "displayName": "ICPC Keyboard",
+  "description": "ICPC の「チームで 1 台の PC」を再現します。キーボードを持っている 1 人だけがコードを編集できます。",
+  "version": "0.1.0",
+  "publisher": "icpc-virtual",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.79.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "extensionKind": [
+    "ui",
+    "workspace"
+  ],
+  "capabilities": {
+    "virtualWorkspaces": true,
+    "untrustedWorkspaces": {
+      "supported": true
+    }
+  },
+  "contributes": {
+    "commands": [
+      { "command": "icpcKeyboard.toggle", "title": "キーボードを取る / 離す", "category": "ICPC" },
+      { "command": "icpcKeyboard.take", "title": "キーボードを取る", "category": "ICPC" },
+      { "command": "icpcKeyboard.release", "title": "キーボードを離す", "category": "ICPC" },
+      { "command": "icpcKeyboard.request", "title": "キーボードを要求する", "category": "ICPC" },
+      { "command": "icpcKeyboard.cancelRequest", "title": "キーボードの要求を取り消す", "category": "ICPC" },
+      { "command": "icpcKeyboard.forceTake", "title": "キーボードを強制的に取る", "category": "ICPC" },
+      { "command": "icpcKeyboard.give", "title": "キーボードを渡す", "category": "ICPC" },
+      { "command": "icpcKeyboard.setName", "title": "表示名を設定", "category": "ICPC" },
+      { "command": "icpcKeyboard.connect", "title": "このウィンドウでキーボード管理を有効にする", "category": "ICPC" },
+      { "command": "icpcKeyboard.openWeb", "title": "ジャッジの Web ページを開く", "category": "ICPC" },
+      { "command": "icpcKeyboard.showLog", "title": "ログを表示", "category": "ICPC" }
+    ],
+    "menus": {
+      "commandPalette": [
+        { "command": "icpcKeyboard.toggle", "when": "icpcKeyboard.active" },
+        { "command": "icpcKeyboard.take", "when": "icpcKeyboard.active" },
+        { "command": "icpcKeyboard.release", "when": "icpcKeyboard.active" },
+        { "command": "icpcKeyboard.request", "when": "icpcKeyboard.active" },
+        { "command": "icpcKeyboard.cancelRequest", "when": "icpcKeyboard.active" },
+        { "command": "icpcKeyboard.forceTake", "when": "icpcKeyboard.active" },
+        { "command": "icpcKeyboard.give", "when": "icpcKeyboard.active" },
+        { "command": "icpcKeyboard.openWeb", "when": "icpcKeyboard.active" }
+      ]
+    },
+    "configuration": {
+      "title": "ICPC Keyboard",
+      "properties": {
+        "icpcKeyboard.name": {
+          "type": "string",
+          "default": "",
+          "description": "チーム内で表示するあなたの名前。"
+        },
+        "icpcKeyboard.serverUrl": {
+          "type": "string",
+          "default": "",
+          "description": "ジャッジサーバの URL（空ならワークスペースの .icpc-contest の値、通常 http://localhost:8022）。Live Share で共有されたポートが 8022 以外になった場合に設定します。"
+        },
+        "icpcKeyboard.mode": {
+          "type": "string",
+          "enum": ["input", "readonly", "off"],
+          "enumDescriptions": [
+            "キーボードを持っていない間、エディタへのキー入力・貼り付け・削除などをブロックする（Live Share の同期や保存には影響しない）",
+            "キーボードを持っていない間、エディタを読み取り専用にする（より確実だが、Live Share のホストが読み取り専用の間はゲストの保存が反映されない可能性がある）",
+            "制限しない（誰がキーボードを持っているかの表示だけ）"
+          ],
+          "default": "input",
+          "description": "キーボードを持っていない間の編集制限の方法。"
+        }
+      }
+    },
+    "keybindings": [
+      { "command": "icpcKeyboard.toggle", "key": "ctrl+alt+k", "mac": "cmd+alt+k", "when": "icpcKeyboard.active" },
+      { "command": "icpcKeyboard.blocked", "key": "backspace", "when": "editorTextFocus && icpcKeyboard.locked" },
+      { "command": "icpcKeyboard.blocked", "key": "shift+backspace", "when": "editorTextFocus && icpcKeyboard.locked" },
+      { "command": "icpcKeyboard.blocked", "key": "delete", "when": "editorTextFocus && icpcKeyboard.locked" },
+      { "command": "icpcKeyboard.blocked", "key": "ctrl+backspace", "mac": "alt+backspace", "when": "editorTextFocus && icpcKeyboard.locked" },
+      { "command": "icpcKeyboard.blocked", "key": "ctrl+delete", "mac": "alt+delete", "when": "editorTextFocus && icpcKeyboard.locked" },
+      { "command": "icpcKeyboard.blocked", "key": "ctrl+shift+backspace", "mac": "cmd+backspace", "when": "editorTextFocus && icpcKeyboard.locked" },
+      { "command": "icpcKeyboard.blocked", "key": "tab", "when": "editorTextFocus && icpcKeyboard.locked" },
+      { "command": "icpcKeyboard.blocked", "key": "shift+tab", "when": "editorTextFocus && icpcKeyboard.locked" },
+      { "command": "icpcKeyboard.blocked", "key": "enter", "when": "editorTextFocus && icpcKeyboard.locked" },
+      { "command": "icpcKeyboard.blocked", "key": "ctrl+enter", "mac": "cmd+enter", "when": "editorTextFocus && icpcKeyboard.locked" },
+      { "command": "icpcKeyboard.blocked", "key": "ctrl+shift+enter", "mac": "cmd+shift+enter", "when": "editorTextFocus && icpcKeyboard.locked" },
+      { "command": "icpcKeyboard.blocked", "key": "ctrl+z", "mac": "cmd+z", "when": "editorTextFocus && icpcKeyboard.locked" },
+      { "command": "icpcKeyboard.blocked", "key": "ctrl+y", "mac": "cmd+shift+z", "when": "editorTextFocus && icpcKeyboard.locked" },
+      { "command": "icpcKeyboard.blocked", "key": "ctrl+shift+z", "when": "editorTextFocus && icpcKeyboard.locked" },
+      { "command": "icpcKeyboard.blocked", "key": "ctrl+x", "mac": "cmd+x", "when": "editorTextFocus && icpcKeyboard.locked" },
+      { "command": "icpcKeyboard.blocked", "key": "shift+delete", "when": "editorTextFocus && icpcKeyboard.locked" },
+      { "command": "icpcKeyboard.blocked", "key": "ctrl+v", "mac": "cmd+v", "when": "editorTextFocus && icpcKeyboard.locked" },
+      { "command": "icpcKeyboard.blocked", "key": "shift+insert", "when": "editorTextFocus && icpcKeyboard.locked" },
+      { "command": "icpcKeyboard.blocked", "key": "ctrl+/", "mac": "cmd+/", "when": "editorTextFocus && icpcKeyboard.locked" },
+      { "command": "icpcKeyboard.blocked", "key": "shift+alt+a", "when": "editorTextFocus && icpcKeyboard.locked" },
+      { "command": "icpcKeyboard.blocked", "key": "alt+up", "when": "editorTextFocus && icpcKeyboard.locked" },
+      { "command": "icpcKeyboard.blocked", "key": "alt+down", "when": "editorTextFocus && icpcKeyboard.locked" },
+      { "command": "icpcKeyboard.blocked", "key": "shift+alt+up", "when": "editorTextFocus && icpcKeyboard.locked" },
+      { "command": "icpcKeyboard.blocked", "key": "shift+alt+down", "when": "editorTextFocus && icpcKeyboard.locked" },
+      { "command": "icpcKeyboard.blocked", "key": "ctrl+shift+k", "mac": "cmd+shift+k", "when": "editorTextFocus && icpcKeyboard.locked" },
+      { "command": "icpcKeyboard.blocked", "key": "ctrl+]", "mac": "cmd+]", "when": "editorTextFocus && icpcKeyboard.locked" },
+      { "command": "icpcKeyboard.blocked", "key": "ctrl+[", "mac": "cmd+[", "when": "editorTextFocus && icpcKeyboard.locked" },
+      { "command": "icpcKeyboard.blocked", "key": "shift+alt+f", "when": "editorTextFocus && icpcKeyboard.locked" },
+      { "command": "icpcKeyboard.blocked", "key": "f2", "when": "editorTextFocus && icpcKeyboard.locked" }
+    ]
+  }
+}

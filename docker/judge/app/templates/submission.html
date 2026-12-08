@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block title %}Submission s{{ sub.id }} - {{ contest.name }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('team_home') }}">← Submissions</a></p>
+<h1 class="page-title">Submission s{{ sub.id }}</h1>
+<table class="details">
+  <tr><th>Problem</th><td><span class="pbadge" style="--pc: {{ sub.color }}">{{ sub.problem }}</span> {{ sub.problem_name }}</td></tr>
+  <tr><th>Language</th><td>{{ sub.language }}{% if entry_point %} <span class="muted">(entry point: {{ entry_point }})</span>{% endif %}</td></tr>
+  <tr><th>Submitted</th><td>{{ sub.time|hms }}{% if sub.minute is not none %} <span class="muted">(contest time {{ sub.minute }} min)</span>{% endif %}{% if sub.late %} <span class="tag late">時間外 (スコア対象外)</span>{% endif %}</td></tr>
+  <tr><th>Result</th><td class="result {{ sub.result_class }}">{{ sub.result }}{% if penalty and not sub.late %} <span class="muted">(+20 min penalty if solved)</span>{% endif %}</td></tr>
+</table>
+
+{% if compile_output %}
+<h2 class="section-title">Compilation output</h2>
+<pre class="code">{{ compile_output }}</pre>
+{% elif sub.verdict and sub.verdict != 'COMPILER-ERROR' %}
+<p class="muted">Compilation successful.</p>
+{% endif %}
+
+<h2 class="section-title">Source</h2>
+{% for f in files %}
+<div class="filehead">{{ f.name }}</div>
+<pre class="code source">{{ f.text }}</pre>
+{% endfor %}
+{% endblock %}

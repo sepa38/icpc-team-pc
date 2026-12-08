@@ -1,0 +1,217 @@
+#!/usr/bin/env python3
+"""judgectl -- control the mock contest (runs inside the judge container).
+
+  judgectl start [now|HH:MM|+MIN] [--duration MIN]   start / schedule the contest
+  judgectl end                                     end the contest now
+  judgectl status                                  contest state and submissions
+  judgectl show ID                                 per-testcase results of a submission
+  judgectl rejudge ID...                           rejudge submissions
+  judgectl reset [--yes]                           delete all submissions etc.
+  judgectl contests                                list the contests
+  judgectl use CONTEST [--force]                   select the contest to serve
+                                                   (takes effect when the judge restarts)
+  judgectl restart-pending                         exit status 0 if the judge must be
+                                                   restarted to serve the selected contest
+
+Every command except `contests`/`use` acts on the contest being served.
+"""
+import argparse
+import datetime
+import json
+import sys
+import time
+import urllib.error
+import urllib.request
+
+TOKEN_PATH = '/var/lib/judge/admin-token'
+BASE = 'http://127.0.0.1:80'
+
+
+def call(method, path, body=None):
+    with open(TOKEN_PATH) as f:
+        token = f.read().strip()
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(BASE + path, data=data, method=method,
+                                 headers={'X-Admin-Token': token, 'Content-Type': 'application/json'})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as res:
+            return json.load(res)
+    except urllib.error.HTTPError as e:
+        try:
+            msg = json.load(e).get('error') or e.reason
+        except Exception:
+            msg = e.reason
+        sys.exit(f'error: {msg}')
+    except urllib.error.URLError as e:
+        sys.exit(f'error: judge server is not reachable ({e.reason})')
+
+
+def hms(ts):
+    return '-' if ts is None else datetime.datetime.fromtimestamp(ts).strftime('%Y-%m-%d %H:%M:%S')
+
+
+def dur(sec):
+    sec = int(max(0, sec))
+    return f'{sec // 3600}:{sec % 3600 // 60:02d}:{sec % 60:02d}'
+
+
+def parse_start(spec):
+    now = time.time()
+    if spec in (None, '', 'now'):
+        return now
+    if spec.startswith('+'):
+        return now + float(spec[1:]) * 60
+    try:
+        hh, mm = spec.split(':')
+        t = datetime.datetime.now().replace(hour=int(hh), minute=int(mm), second=0, microsecond=0)
+    except ValueError:
+        sys.exit(f"error: cannot parse start time '{spec}' (use now, HH:MM or +MIN)")
+    if t.timestamp() < now - 60:
+        t += datetime.timedelta(days=1)
+    return t.timestamp()
+
+
+def cmd_start(args):
+    body = {'at': parse_start(args.when)}
+    if args.duration:
+        body['duration_minutes'] = args.duration
+    info = call('POST', '/admin/api/start', body)
+    print(f"contest start: {hms(info['start'])}")
+    print(f"contest end:   {hms(info['end'])}")
+
+
+def cmd_end(args):
+    info = call('POST', '/admin/api/end', {})
+    print(f"contest ended at {hms(info['end'])}")
+
+
+def cmd_status(args):
+    st = call('GET', '/admin/api/status')
+    c = st['contest']
+    now = c['now']
+    print(f"contest: {c['name']} [{c['id']}]")
+    if st.get('missing'):
+        print(f"WARNING: not ready, {', '.join(st['missing'][:4])}{' ...' if len(st['missing']) > 4 else ''} "
+              f"missing: run ./icpc fetch {c['id']}")
+    for label, err in sorted((st.get('checker_errors') or {}).items()):
+        print(f"WARNING: special judge of {label} is not usable: {err.splitlines()[0] if err else ''}")
+    print(f"state:   {c['state']}")
+    if c['start']:
+        print(f"start:   {hms(c['start'])}")
+        print(f"end:     {hms(c['end'])}")
+        if c['state'] == 'scheduled':
+            print(f"starts in {dur(c['start'] - now)}")
+        elif c['state'] == 'running':
+            print(f"elapsed {dur(now - c['start'])}, remaining {dur(c['end'] - now)}")
+    sc = st['score']
+    print(f"score:   {sc['solved']} solved, {sc['time']} min")
+    cells = []
+    for cell in sc['cells']:
+        if cell['state'] == 'solved':
+            cells.append(f"{cell['label']}:{cell['minute']}({cell['tries']})")
+        elif cell['state'] != 'untried':
+            cells.append(f"{cell['label']}:-({cell['tries']}{'+' if cell['pending'] else ''})")
+    if cells:
+        print('         ' + '  '.join(cells))
+    kb = st['keyboard']
+    print(f"keyboard: {kb['holder'] or '(free)'}" + (f"  waiting: {', '.join(r['name'] for r in kb['requests'])}" if kb['requests'] else ''))
+    if st['usage']:
+        print('          ' + ', '.join(f'{k} {dur(v)}' for k, v in sorted(st['usage'].items(), key=lambda kv: -kv[1])))
+    if st['submissions']:
+        print()
+        print(f"{'id':>4}  {'time':8}  {'min':>4}  prob  lang  {'result':15} {'max cpu':>7}")
+        for s in st['submissions']:
+            rt = f"{s['max_runtime']:.2f}s" if s['max_runtime'] is not None else ''
+            late = ' (late)' if s['late'] else ''
+            minute = '' if s['minute'] is None else s['minute']
+            print(f"{s['id']:>4}  {time.strftime('%H:%M:%S', time.localtime(s['time']))}  {minute:>4}  "
+                  f"{s['problem']:4}  {s['language']:4}  {s['result'] + late:15} {rt:>7}")
+
+
+def cmd_show(args):
+    d = call('GET', f'/admin/api/submission/{args.id}')
+    s = d['submission']
+    print(f"s{s['id']}: problem {s['problem']}, {s['language']}, files {', '.join(d['files'])}")
+    print(f"result: {s['verdict'] or s['status']}" + (' (late)' if s['late'] else ''))
+    if s['compile_output']:
+        print('--- compile output ---')
+        print(s['compile_output'])
+    if d['testcases']:
+        print('--- testcases ---')
+        for t in d['testcases']:
+            rt = f"{t['runtime']:.3f}s" if t['runtime'] is not None else ''
+            print(f"{t['testcase']:>6}  {t['verdict']:13} {rt:>8}  {t['message'] or ''}")
+
+
+def cmd_rejudge(args):
+    r = call('POST', '/admin/api/rejudge', {'ids': args.ids})
+    print('rejudging: ' + ', '.join(f's{i}' for i in r['rejudged']) if r['rejudged'] else 'nothing to rejudge')
+
+
+def cmd_reset(args):
+    if not args.yes:
+        c = call('GET', '/admin/api/status')['contest']
+        ans = input(f"Delete all submissions, printouts and the keyboard history of {c['name']} [{c['id']}], "
+                    "and reset its clock? [y/N] ")
+        if ans.strip().lower() != 'y':
+            sys.exit('aborted')
+    c = call('POST', '/admin/api/reset', {})
+    print(f"contest reset: {c['name']} [{c['id']}]")
+
+
+def cmd_contests(args):
+    r = call('GET', '/admin/api/contests')
+    for c in r['contests']:
+        mark = '*' if c['id'] == r['active'] else ' '
+        note = ''
+        if r['selected'] != r['active'] and c['id'] == r['selected']:
+            note = '  (selected; restart the judge to switch)'
+        elif not c.get('ready', True):
+            note = f"  (not fetched: ./icpc fetch {c['id']})"
+        print(f"{mark} {c['id']:14} {c['name']}{note}")
+
+
+def cmd_use(args):
+    r = call('POST', '/admin/api/use', {'contest': args.contest, 'force': args.force})
+    if r['contest'] == r['active']:
+        print(f"contest: {r['name']} [{r['contest']}]")
+    else:
+        print(f"selected: {r['name']} [{r['contest']}] (takes effect when the judge restarts)")
+
+
+def cmd_restart_pending(args):
+    r = call('GET', '/admin/api/contests')
+    sys.exit(0 if r['selected'] != r['active'] else 1)
+
+
+def main():
+    ap = argparse.ArgumentParser(prog='judgectl', description='control the mock contest')
+    sub = ap.add_subparsers(dest='cmd', required=True)
+    p = sub.add_parser('start', help='start (or schedule) the contest')
+    p.add_argument('when', nargs='?', default='now', help="now (default), HH:MM or +MIN")
+    p.add_argument('--duration', type=float, help="contest length in minutes (default: the contest's length)")
+    p.set_defaults(func=cmd_start)
+    sub.add_parser('end', help='end the contest now').set_defaults(func=cmd_end)
+    sub.add_parser('status', help='show the contest state').set_defaults(func=cmd_status)
+    p = sub.add_parser('show', help='per-testcase results of a submission')
+    p.add_argument('id', type=int)
+    p.set_defaults(func=cmd_show)
+    p = sub.add_parser('rejudge', help='rejudge submissions')
+    p.add_argument('ids', type=int, nargs='+')
+    p.set_defaults(func=cmd_rejudge)
+    p = sub.add_parser('reset', help='reset the contest')
+    p.add_argument('--yes', action='store_true')
+    p.set_defaults(func=cmd_reset)
+    sub.add_parser('contests', help='list the contests').set_defaults(func=cmd_contests)
+    p = sub.add_parser('use', help='select the contest to serve')
+    p.add_argument('contest')
+    p.add_argument('--force', action='store_true', help='switch even if the current contest is running')
+    p.set_defaults(func=cmd_use)
+    sub.add_parser('restart-pending', help='exit 0 if a restart is needed to switch contests'
+                   ).set_defaults(func=cmd_restart_pending)
+    args = ap.parse_args()
+    args.func(args)
+
+
+if __name__ == '__main__':
+    main()

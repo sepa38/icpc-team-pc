@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{{ contest.name }}{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body data-version="{{ version }}" data-page="{{ page }}">
+<nav class="topbar">
+  <a class="brand" href="{{ url_for('team_home') }}">{{ contest.brand }}{% if contest.brand_sub %} <small>{{ contest.brand_sub }}</small>{% endif %}</a>
+  <div class="navlinks">
+    <a class="nav{% if page == 'home' %} active{% endif %}" href="{{ url_for('team_home') }}">Home</a>
+    <a class="nav{% if page == 'problems' %} active{% endif %}" href="{{ url_for('team_problems') }}">Problemset</a>
+    <a class="nav{% if page == 'printouts' %} active{% endif %}" href="{{ url_for('team_printouts') }}">Printouts</a>
+    <a class="nav{% if page == 'keyboard' %} active{% endif %}" href="{{ url_for('keyboard_page') }}">Keyboard</a>
+  </div>
+  <span class="spacer"></span>
+  <button id="notify-btn" class="btn btn-small btn-warn" type="button" hidden>Enable notifications</button>
+  <a id="kb-pill" class="kb-pill{% if kb.holder %} held{% endif %}" href="{{ url_for('keyboard_page') }}"
+     title="キーボードを持っている人">⌨ <span id="kb-holder">{{ kb.holder or '空き' }}</span></a>
+  <span id="clock" class="clock" data-contest="{{ contest.id }}" data-state="{{ contest.state }}" data-start="{{ contest.start or '' }}"
+        data-end="{{ contest.end or '' }}" data-now="{{ contest.now }}">&nbsp;</span>
+</nav>
+{% block fixed %}{% endblock %}
+<main id="live" class="container">
+{% block content %}{% endblock %}
+</main>
+<footer class="container site-footer">
+  icpc-team-pc: ICPC の練習用の非公式な環境です（ICPC の公式サービスではありません）。{% if contest.credits %}<br>{{ contest.credits }}{% endif %}
+</footer>
+<div id="toasts" aria-live="polite"></div>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

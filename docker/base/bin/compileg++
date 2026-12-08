@@ -1,0 +1,10 @@
+#!/bin/sh
+# compileg++ -- compile C++ source(s) exactly as the judge does.
+#   usage: compileg++ A.cpp [more sources...]   ->  ./a.out
+# Judge: g++ -x c++ -g -O2 -std=gnu++20 -static -o "$DEST" "$@"
+if [ "$#" -eq 0 ]; then
+    echo "usage: compileg++ SOURCE..." >&2
+    exit 2
+fi
+DEST="${DEST:-./a.out}"
+exec g++ -x c++ -g -O2 -std=gnu++20 -static -o "$DEST" "$@"

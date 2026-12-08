@@ -1,0 +1,52 @@
+{
+  "id": "rehearsal",
+  "shortname": "rehearsal",
+  "name": "Practice Session (rehearsal)",
+  "brand": "Practice Session",
+  "brand_sub": "rehearsal",
+  "notice": "リハーサル用の練習コンテストです（問題は ICPC 2022 横浜とは関係ありません）。提出・判定・キーボード権などは本番と同じように使えます。",
+  "duration_minutes": 60,
+  "penalty_minutes": 20,
+  "judge_after_end": true,
+  "generate": "tools/gen.py",
+  "credits": "Practice problems written for icpc-team-pc (MIT License).",
+  "team": {
+    "id": "team",
+    "name": "team",
+    "login": "team",
+    "password": "team"
+  },
+  "limits": {
+    "memory_mb": 2048,
+    "output_mb": 8,
+    "compile_seconds": 30,
+    "source_kb": 256,
+    "processes": 64
+  },
+  "languages": [
+    {
+      "id": "cpp",
+      "name": "C++",
+      "extensions": ["cpp", "cc", "cxx", "c++"],
+      "entry_point_required": false
+    },
+    {
+      "id": "py3",
+      "name": "Python 3",
+      "extensions": ["py3", "py"],
+      "entry_point_required": true
+    }
+  ],
+  "problems": [
+    {"label": "A", "name": "Welcome to Yokohama", "time_limit": 2, "samples": 2, "page": 2, "color": "#e53935",
+     "validator": {"type": "default"}},
+    {"label": "B", "name": "Family Tree",         "time_limit": 2, "samples": 3, "page": 3, "color": "#1e88e5",
+     "validator": {"type": "default"}},
+    {"label": "C", "name": "Round Trip",          "time_limit": 2, "samples": 3, "page": 4, "color": "#43a047",
+     "validator": {"type": "default", "float_tolerance": 1e-6}},
+    {"label": "D", "name": "Pair Sum",            "time_limit": 2, "samples": 3, "page": 5, "color": "#f9a825",
+     "validator": {"type": "checker", "source": "D/checker.cpp", "args": ["in", "out"]}},
+    {"label": "E", "name": "Treasure Hunt",       "time_limit": 2, "samples": 0, "page": 6, "color": "#8e24aa",
+     "validator": {"type": "interactive", "source": "E/interactor.cpp"}}
+  ]
+}

@@ -1,0 +1,155 @@
+#!/usr/bin/python3 -I
+"""Keep samples-<label>.zip in the team's home directory in step with the judge.
+
+The judge publishes the zips to ~/samples/.home/ (a read-only volume) when the
+contest starts, for contests with "sample_zips_in_home" in contest.json, and
+removes them when the contest is reset or another contest is selected.  This
+copies them to ~/samples-<label>.zip, so that the team finds them where it
+would put the files downloaded from DOMjudge.
+
+Only files this program placed and the team has not modified are replaced or
+deleted (tracked by checksum in ~/.local/state/icpc/home-samples.json).  A
+placed file that the team deleted comes back while the contest's samples are
+published.  Runs as the team user (started by the entrypoint).
+"""
+import hashlib
+import json
+import os
+import pwd
+import re
+import shutil
+import sys
+import time
+
+USER = 'team'
+NAME_RE = re.compile(r'^samples-[A-Za-z0-9]+\.zip$')
+INTERVAL = 1.0
+
+
+def sha256(path):
+    h = hashlib.sha256()
+    with open(path, 'rb') as f:
+        for chunk in iter(lambda: f.read(1 << 16), b''):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def file_hash(path):
+    """sha256 of a regular file (not a symlink), or None."""
+    try:
+        if os.path.islink(path) or not os.path.isfile(path):
+            return None
+        return sha256(path)
+    except OSError:
+        return None
+
+
+class Sync:
+    def __init__(self, home):
+        self.home = home
+        self.src = os.path.join(home, 'samples', '.home')
+        self.state_path = os.path.join(home, '.local', 'state', 'icpc', 'home-samples.json')
+        self.placed = self.load()          # name -> sha256 of the copy we placed
+        self.src_cache = {}                # name -> (stat key, sha256)
+
+    def load(self):
+        try:
+            with open(self.state_path) as f:
+                data = json.load(f)
+            return {k: v for k, v in data.items() if NAME_RE.match(k) and isinstance(v, str)}
+        except (OSError, ValueError, AttributeError):
+            return {}
+
+    def save(self):
+        os.makedirs(os.path.dirname(self.state_path), exist_ok=True)
+        tmp = self.state_path + '.tmp'
+        with open(tmp, 'w') as f:
+            json.dump(self.placed, f, indent=1, sort_keys=True)
+        os.replace(tmp, self.state_path)
+
+    def wanted(self):
+        """name -> (path, sha256) of the zips the judge currently publishes."""
+        try:
+            names = [n for n in os.listdir(self.src) if NAME_RE.match(n)]
+        except OSError:
+            names = []                     # nothing published (contest not started/reset)
+        out = {}
+        for n in names:
+            p = os.path.join(self.src, n)
+            try:
+                st = os.stat(p)
+            except OSError:
+                continue
+            key = (st.st_ino, st.st_size, st.st_mtime_ns)
+            cached = self.src_cache.get(n)
+            if cached is None or cached[0] != key:
+                try:
+                    cached = (key, sha256(p))
+                except OSError:
+                    continue
+                self.src_cache[n] = cached
+            out[n] = (p, cached[1])
+        for n in list(self.src_cache):
+            if n not in out:
+                del self.src_cache[n]
+        return out
+
+    def place(self, name, src):
+        dst = os.path.join(self.home, name)
+        tmp = os.path.join(self.home, '.' + name + '.tmp')
+        shutil.copyfile(src, tmp)
+        os.chmod(tmp, 0o644)
+        os.replace(tmp, dst)
+
+    def step(self):
+        changed = False
+        want = self.wanted()
+        for name, (src, h) in want.items():
+            dst = os.path.join(self.home, name)
+            if self.placed.get(name) == h and os.path.lexists(dst):
+                continue                   # in place (or modified by the team: keep it)
+            cur = file_hash(dst)
+            if not os.path.lexists(dst) or cur == h or (cur is not None and cur == self.placed.get(name)):
+                # missing, already identical, or our own unmodified older copy
+                if cur != h:
+                    self.place(name, src)
+                self.placed[name] = h
+                changed = True
+            # else: the team's own file of that name; leave it alone
+        for name in [n for n in self.placed if n not in want]:
+            dst = os.path.join(self.home, name)
+            if file_hash(dst) == self.placed[name]:
+                os.unlink(dst)
+            del self.placed[name]
+            changed = True
+        if changed:
+            self.save()
+
+
+def drop_privileges():
+    if os.geteuid() != 0:
+        return
+    pw = pwd.getpwnam(USER)
+    os.setgroups([])
+    os.setgid(pw.pw_gid)
+    os.setuid(pw.pw_uid)
+    os.environ['HOME'] = pw.pw_dir
+
+
+def main():
+    drop_privileges()
+    os.umask(0o022)
+    sync = Sync(pwd.getpwnam(USER).pw_dir)
+    once = '--once' in sys.argv[1:]
+    while True:
+        try:
+            sync.step()
+        except Exception as e:             # keep going (e.g. home briefly unavailable)
+            print('icpc-home-sync:', e, file=sys.stderr, flush=True)
+        if once:
+            return
+        time.sleep(INTERVAL)
+
+
+if __name__ == '__main__':
+    main()

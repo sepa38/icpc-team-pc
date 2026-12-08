@@ -1,0 +1,6 @@
+# Only docker/ and vscode-extension/ are needed to build the images; the
+# contests (problems and judge data) are bind-mounted at run time.
+*
+!docker/
+!vscode-extension/
+vscode-extension/*.vsix
