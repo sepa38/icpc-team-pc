@@ -66,7 +66,7 @@ Docker などのインストールは不要です。環境の起動、コンテ�
 
 | コマンド | 内容 |
 | --- | --- |
-| `compileg++ A.cpp` | C++ をコンパイルして `./a.out` を作る（`g++ -x c++ -g -O2 -std=gnu++20 -static`） |
+| `compilecpp A.cpp` | C++ をコンパイルして `./a.out` を作る（`g++ -x c++ -g -O2 -std=gnu++20 -static`） |
 | `runcpp < ~/samples/A/1.in` | `./a.out` を実行 |
 | `compilepython3 A.py` | Python の構文チェック（PyPy 3.9） |
 | `runpython3 A.py < ~/samples/A/1.in` | Python で実行（PyPy 3.9） |

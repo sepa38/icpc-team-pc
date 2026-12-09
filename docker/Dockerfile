@@ -36,7 +36,7 @@ RUN curl -fsSL -o /tmp/pypy.tar.bz2 "https://downloads.python.org/pypy/${PYPY_NA
  && (/usr/local/bin/pypy3 -m compileall -q /opt/${PYPY_NAME}/lib/pypy3.9 >/dev/null 2>&1 || true) \
  && /usr/local/bin/pypy3 --version && g++ --version | head -1
 
-# compileg++ / runcpp / compilepython3 / runpython3
+# compilecpp / runcpp / compilepython3 / runpython3
 COPY --chmod=755 docker/base/bin/ /usr/local/bin/
 
 ############################################################ vsix

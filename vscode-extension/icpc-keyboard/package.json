@@ -5,6 +5,10 @@
   "version": "0.1.0",
   "publisher": "icpc-virtual",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sepa38/icpc-team-pc.git"
+  },
   "engines": {
     "vscode": "^1.79.0"
   },

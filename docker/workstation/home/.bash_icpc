@@ -1,7 +1,7 @@
 # ICPC contest environment helpers (sourced from ~/.bashrc)
 icpc-help() {
     cat <<'HELP'
-  compileg++ A.cpp               -> ./a.out をビルド (g++ -x c++ -g -O2 -std=gnu++20 -static)
+  compilecpp A.cpp               -> ./a.out をビルド (g++ -x c++ -g -O2 -std=gnu++20 -static)
   runcpp < ~/samples/A/1.in      -> ./a.out を実行
   compilepython3 A.py            -> 構文チェック (pypy3 -m py_compile)
   runpython3 A.py < ~/samples/A/1.in

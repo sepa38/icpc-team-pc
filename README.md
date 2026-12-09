@@ -10,7 +10,7 @@ ICPC アジア地区横浜大会の過去問を、**本番と同じ計算機環�
 > ICPC や ICPC 日本の運営とは関係のない**非公式**のプロジェクトです。問題文とジャッジデータはこのリポジトリに含めていません。使うときに `./icpc fetch` で ICPC 日本の公式サイトから取得します（[収録しているコンテスト](#収録しているコンテスト)）。
 
 - **チームの PC**（`workstation` コンテナ）: Ubuntu 24.04.5 LTS / GCC 13 (g++ 13.3) / Python 3.9.18 (PyPy 7.3.15)
-  - `compileg++` `runcpp` `compilepython3` `runpython3`: 本番と同じコンパイル・実行オプション
+  - `compilecpp` `runcpp` `compilepython3` `runpython3`: 本番と同じコンパイル・実行オプション
   - `submit`: **DOMjudge 9.0.1 の公式 submit クライアントそのもの**（接続先 URL を設定しただけ）
   - `printfile`: 「印刷」すると Web の Printouts ページに届く
 - **ジャッジ**（`domjudge` コンテナ）: DOMjudge 互換 API と、自チーム用の Web ページ（提出状況・スコア・Problemset）
@@ -37,7 +37,7 @@ ICPC アジア地区横浜大会の過去問を、**本番と同じ計算機環�
 ## クイックスタート
 
 ```sh
-git clone <このリポジトリ> icpc-team-pc && cd icpc-team-pc
+git clone https://github.com/sepa38/icpc-team-pc.git && cd icpc-team-pc
 ./icpc up                    # 初回はイメージのビルドに数分かかります
 ./icpc start                 # リハーサル（60 分）を開始
 ```
@@ -151,7 +151,7 @@ git clone <このリポジトリ> icpc-team-pc && cd icpc-team-pc
 
 | コマンド | 内容 |
 | --- | --- |
-| `compileg++ A.cpp` | `g++ -x c++ -g -O2 -std=gnu++20 -static -o a.out A.cpp` |
+| `compilecpp A.cpp` | `g++ -x c++ -g -O2 -std=gnu++20 -static -o a.out A.cpp` |
 | `runcpp < ~/samples/A/1.in` | `./a.out` を実行 |
 | `compilepython3 A.py` | `pypy3 -m py_compile A.py`（構文チェックのみ） |
 | `runpython3 A.py < ~/samples/A/1.in` | `pypy3 A.py` で実行 |
@@ -240,7 +240,7 @@ contests/<ID>/problems.pdf   問題文（./icpc fetch で取得。リハーサ�
 contests/<ID>/data/          ジャッジデータ（同上。ジャッジに読み取り専用でマウントし、チームの PC や提出からは見えません）
 contests/rehearsal/tools/    リハーサルのデータ生成 gen.py（想定解を含むのでネタバレ注意）と PDF 生成 make_pdf.sh
 docker/Dockerfile            base（言語環境）/ vsix / workstation（チームの PC）/ judge
-docker/base/bin/             compileg++ runcpp compilepython3 runpython3
+docker/base/bin/             compilecpp runcpp compilepython3 runpython3
 docker/workstation/          submit（DOMjudge 9.0.1 公式クライアント, GPL）, printfile, icpc-home-sync, ホームの初期ファイル
 docker/judge/app/            ジャッジサーバ（Flask）: API・Web・採点・キーボード権
 docker/judge/judgectl        ジャッジ管理 CLI（./icpc から呼ばれる）
